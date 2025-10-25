@@ -306,6 +306,25 @@ if "chat_history" not in st.session_state:
 if "faq_selected" not in st.session_state:
     st.session_state.faq_selected = None
 
+if "current_question" not in st.session_state:
+    st.session_state.current_question = None
+
+# Detect user input early (before sidebar renders)
+chat_input_query = st.chat_input("Type your question here... 💭")
+
+# Determine if there's a question to process
+user_query_to_process = None
+if st.session_state.faq_selected:
+    user_query_to_process = st.session_state.faq_selected
+    st.session_state.faq_selected = None  # Reset after use
+elif chat_input_query:
+    user_query_to_process = chat_input_query
+
+# Add question to chat history immediately if there is one
+if user_query_to_process is not None and user_query_to_process != "":
+    st.session_state.current_question = user_query_to_process
+    st.session_state.chat_history.append(HumanMessage(content=user_query_to_process))
+
 # FAQ Sidebar
 with st.sidebar:
     # Cool Header Section
@@ -428,8 +447,12 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("💬 **Tip:** Click any question above to ask it instantly!")
 
-# Display conversation history
-for message in st.session_state.chat_history:
+# Display conversation history (exclude the current question being processed)
+for i, message in enumerate(st.session_state.chat_history):
+    # Skip displaying the current question if it's being processed
+    if st.session_state.current_question and i == len(st.session_state.chat_history) - 1 and isinstance(message, HumanMessage):
+        continue
+
     if isinstance(message, AIMessage):
         with st.chat_message("AI", avatar="🤖"):
             st.write(message.content)
@@ -437,26 +460,11 @@ for message in st.session_state.chat_history:
         with st.chat_message("Human", avatar="👤"):
             st.write(message.content)
 
+# Process the current question if there is one
+if st.session_state.current_question:
+    user_query = st.session_state.current_question
 
-# Handle FAQ selection or regular user input
-user_query = None
-
-# Always render the chat input (so it doesn't disappear)
-chat_input_query = st.chat_input("Type your question here... 💭")
-
-# Check if FAQ was selected (FAQ takes priority)
-if st.session_state.faq_selected:
-    user_query = st.session_state.faq_selected
-    st.session_state.faq_selected = None  # Reset after use
-elif chat_input_query:
-    user_query = chat_input_query
-
-# Process the query (from FAQ or chat input)
-if user_query is not None and user_query != "":
-    # Add user message to chat history
-    st.session_state.chat_history.append(HumanMessage(content=user_query))
-
-    # Display user message immediately
+    # Display user message
     with st.chat_message("Human", avatar="👤"):
         st.write(user_query)
 
@@ -467,3 +475,6 @@ if user_query is not None and user_query != "":
 
     # Add AI response to chat history
     st.session_state.chat_history.append(AIMessage(content=response))
+
+    # Clear the current question flag
+    st.session_state.current_question = None
