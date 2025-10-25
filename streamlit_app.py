@@ -7,7 +7,7 @@ from langchain_groq import ChatGroq
 from langchain_community.vectorstores import FAISS
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.document_loaders import PyPDFLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 import streamlit as st
 
@@ -21,8 +21,106 @@ llm = ChatGroq(
 )
 
 # app config
-st.set_page_config(page_title="QSS bot")
-st.title("QSS bot")
+st.set_page_config(
+    page_title="QSS Policy Bot",
+    page_icon="🤖",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Custom CSS for modern UI
+st.markdown("""
+<style>
+    /* Main title styling */
+    .main-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(120deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.5rem;
+        text-align: center;
+    }
+
+    .subtitle {
+        text-align: center;
+        color: #6c757d;
+        font-size: 1.1rem;
+        margin-bottom: 2rem;
+    }
+
+    /* Sidebar styling */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+    }
+
+    [data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 {
+        color: white !important;
+    }
+
+    [data-testid="stSidebar"] .element-container {
+        color: white;
+    }
+
+    /* FAQ button styling */
+    .faq-button {
+        background-color: rgba(255, 255, 255, 0.1);
+        color: white;
+        padding: 10px 15px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin: 5px 0;
+        width: 100%;
+        text-align: left;
+    }
+
+    .faq-button:hover {
+        background-color: rgba(255, 255, 255, 0.2);
+        transform: translateX(5px);
+    }
+
+    /* Chat message styling */
+    .stChatMessage {
+        border-radius: 15px;
+        padding: 1rem;
+        margin: 0.5rem 0;
+    }
+
+    /* Spinner container */
+    .stSpinner > div {
+        border-color: #667eea !important;
+    }
+
+    /* Hide Streamlit branding */
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #667eea;
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #764ba2;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# Title
+st.markdown('<h1 class="main-title">🤖 QSS Policy Bot</h1>', unsafe_allow_html=True)
+st.markdown('<p class="subtitle">Your intelligent assistant for QSS policies and documents</p>', unsafe_allow_html=True)
 
 # Load all PDF files from the data directory
 data_dir = "data"
@@ -115,36 +213,94 @@ Answer:"""
     })
 
 
+# FAQ Sidebar
+with st.sidebar:
+    st.markdown("### 💡 Frequently Asked Questions")
+    st.markdown("---")
+
+    # Define FAQ categories with questions
+    faq_categories = {
+        "📋 General Policies": [
+            "What are the company's working hours?",
+            "What is the dress code policy?",
+            "How do I request time off?",
+        ],
+        "🏥 Leave & Benefits": [
+            "What types of leave are available?",
+            "How many vacation days do I get?",
+            "What is the sick leave policy?",
+            "What health benefits are provided?",
+        ],
+        "💼 Employment": [
+            "What is the probation period?",
+            "What is the performance review process?",
+            "How does the promotion process work?",
+        ],
+        "🔒 Security & Compliance": [
+            "What is the data security policy?",
+            "What are the confidentiality requirements?",
+            "What is the code of conduct?",
+        ],
+    }
+
+    # Display FAQ with expanders
+    for category, questions in faq_categories.items():
+        with st.expander(category, expanded=False):
+            for question in questions:
+                # Use button for each FAQ question
+                if st.button(question, key=f"faq_{question}", use_container_width=True):
+                    # Store the selected FAQ question in session state
+                    st.session_state.faq_selected = question
+                    st.rerun()
+
+    st.markdown("---")
+    st.markdown("💬 **Tip:** Click any question above to ask it instantly!")
+
 # session state
 if "chat_history" not in st.session_state:
     st.session_state.chat_history = [
-        AIMessage(content="Hello, I am QSS bot. How can I help you?"),
+        AIMessage(content="Hello, I am QSS Policy Bot. How can I help you?"),
     ]
 
+if "faq_selected" not in st.session_state:
+    st.session_state.faq_selected = None
 
-# conversation
+
+# Display conversation history
 for message in st.session_state.chat_history:
     if isinstance(message, AIMessage):
-        with st.chat_message("AI"):
+        with st.chat_message("AI", avatar="🤖"):
             st.write(message.content)
     elif isinstance(message, HumanMessage):
-        with st.chat_message("Human"):
+        with st.chat_message("Human", avatar="👤"):
             st.write(message.content)
 
 
-# user input
-user_query = st.chat_input("Type your message here...")
+# Handle FAQ selection or regular user input
+user_query = None
+
+# Check if FAQ was selected
+if st.session_state.faq_selected:
+    user_query = st.session_state.faq_selected
+    st.session_state.faq_selected = None  # Reset after use
+
+# Get user input
+if not user_query:
+    user_query = st.chat_input("💬 Type your message here...")
+
+# Process the query (from FAQ or chat input)
 if user_query is not None and user_query != "":
     # Add user message to chat history
     st.session_state.chat_history.append(HumanMessage(content=user_query))
 
     # Display user message immediately
-    with st.chat_message("Human"):
+    with st.chat_message("Human", avatar="👤"):
         st.write(user_query)
 
-    # Generate and display AI response with streaming
-    with st.chat_message("AI"):
-        response = st.write_stream(get_response(user_query, st.session_state.chat_history))
+    # Generate and display AI response with spinner
+    with st.chat_message("AI", avatar="🤖"):
+        with st.spinner("🤔 Thinking..."):
+            response = st.write_stream(get_response(user_query, st.session_state.chat_history))
 
     # Add AI response to chat history
     st.session_state.chat_history.append(AIMessage(content=response))
