@@ -279,14 +279,15 @@ for message in st.session_state.chat_history:
 # Handle FAQ selection or regular user input
 user_query = None
 
-# Check if FAQ was selected
+# Always render the chat input (so it doesn't disappear)
+chat_input_query = st.chat_input("Type your question here... 💭")
+
+# Check if FAQ was selected (FAQ takes priority)
 if st.session_state.faq_selected:
     user_query = st.session_state.faq_selected
     st.session_state.faq_selected = None  # Reset after use
-
-# Get user input
-if not user_query:
-    user_query = st.chat_input("Type your question here... 💭")
+elif chat_input_query:
+    user_query = chat_input_query
 
 # Process the query (from FAQ or chat input)
 if user_query is not None and user_query != "":
