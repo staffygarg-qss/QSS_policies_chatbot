@@ -169,6 +169,23 @@ st.markdown(f"""
         margin: 0.5rem 0;
     }}
 
+    /* Recommended questions section */
+    .stButton > button {{
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        color: white !important;
+        border: none !important;
+        border-radius: 10px !important;
+        padding: 12px 20px !important;
+        font-weight: 500 !important;
+        transition: all 0.3s ease !important;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3) !important;
+    }}
+
+    .stButton > button:hover {{
+        transform: translateY(-2px) !important;
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4) !important;
+    }}
+
     /* Spinner container */
     .stSpinner > div {{
         border-color: #667eea !important;
@@ -294,6 +311,33 @@ Answer:"""
     })
 
 
+def generate_recommended_questions(user_query, ai_response):
+    """Generate 3 recommended follow-up questions based on user's query and AI response"""
+    template = """Based on the user's question and the answer provided, suggest 3 short, relevant follow-up questions they might want to ask about QSS policies.
+
+User Question: {user_question}
+Answer Provided: {ai_response}
+
+Generate exactly 3 concise follow-up questions (each question should be under 15 words). Return only the questions, one per line, without numbering or bullet points.
+
+Example format:
+What is the application process for remote work?
+How many days notice is required?
+Are there any exceptions to this policy?"""
+
+    prompt = ChatPromptTemplate.from_template(template)
+    chain = prompt | llm | StrOutputParser()
+
+    result = chain.invoke({
+        "user_question": user_query,
+        "ai_response": ai_response
+    })
+
+    # Split the result into individual questions and clean them
+    questions = [q.strip() for q in result.strip().split('\n') if q.strip()]
+    return questions[:3]  # Ensure we only return 3 questions
+
+
 # Initialize session state variables
 if "search_query" not in st.session_state:
     st.session_state.search_query = ""
@@ -309,6 +353,12 @@ if "faq_selected" not in st.session_state:
 if "current_question" not in st.session_state:
     st.session_state.current_question = None
 
+if "recommended_questions" not in st.session_state:
+    st.session_state.recommended_questions = []
+
+if "recommendation_selected" not in st.session_state:
+    st.session_state.recommendation_selected = None
+
 # Detect user input early (before sidebar renders)
 chat_input_query = st.chat_input("Type your question here... 💭")
 
@@ -317,8 +367,13 @@ user_query_to_process = None
 if st.session_state.faq_selected:
     user_query_to_process = st.session_state.faq_selected
     st.session_state.faq_selected = None  # Reset after use
+elif st.session_state.recommendation_selected:
+    user_query_to_process = st.session_state.recommendation_selected
+    st.session_state.recommendation_selected = None  # Reset after use
+    st.session_state.recommended_questions = []  # Clear recommendations
 elif chat_input_query:
     user_query_to_process = chat_input_query
+    st.session_state.recommended_questions = []  # Clear previous recommendations when new input
 
 # Add question to chat history immediately if there is one
 if user_query_to_process is not None and user_query_to_process != "":
@@ -355,7 +410,7 @@ with st.sidebar:
     st.markdown("---")
 
     # Statistics Section
-    st.markdown("### 📊 Statistics")
+    st.markdown("### 📊 Quick Stats")
 
     # Calculate stats
     total_questions = len([msg for msg in st.session_state.chat_history if isinstance(msg, HumanMessage)])
@@ -460,6 +515,20 @@ for i, message in enumerate(st.session_state.chat_history):
         with st.chat_message("Human", avatar="👤"):
             st.write(message.content)
 
+# Display recommended questions if available (after the last AI response)
+if st.session_state.recommended_questions and not st.session_state.current_question:
+    st.markdown("---")
+    st.markdown("### 💡 You might also want to ask:")
+
+    # Create columns for the recommendation buttons
+    cols = st.columns(len(st.session_state.recommended_questions))
+
+    for idx, (col, question) in enumerate(zip(cols, st.session_state.recommended_questions)):
+        with col:
+            if st.button(question, key=f"rec_{idx}", use_container_width=True):
+                st.session_state.recommendation_selected = question
+                st.rerun()
+
 # Process the current question if there is one
 if st.session_state.current_question:
     user_query = st.session_state.current_question
@@ -476,5 +545,16 @@ if st.session_state.current_question:
     # Add AI response to chat history
     st.session_state.chat_history.append(AIMessage(content=response))
 
+    # Generate recommended follow-up questions
+    with st.spinner("💡 Generating recommendations..."):
+        try:
+            recommended = generate_recommended_questions(user_query, response)
+            st.session_state.recommended_questions = recommended
+        except Exception as e:
+            st.session_state.recommended_questions = []
+
     # Clear the current question flag
     st.session_state.current_question = None
+
+    # Rerun to display recommendations
+    st.rerun()
