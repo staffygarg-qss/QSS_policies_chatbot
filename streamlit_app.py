@@ -22,7 +22,7 @@ llm = ChatGroq(
 
 # app config
 st.set_page_config(
-    page_title="QSS Policy Bot",
+    page_title="PoliQ- QSS AI Assistant",
     page_icon="🤖",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -119,8 +119,8 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # Title
-st.markdown('<h1 class="main-title">🤖 QSS Policy Bot</h1>', unsafe_allow_html=True)
-st.markdown('<p class="subtitle">Your intelligent assistant for QSS policies and documents</p>', unsafe_allow_html=True)
+st.markdown('<h1 class="main-title">PoliQ 🤖</h1>', unsafe_allow_html=True)
+st.markdown('<p class="subtitle">Hey! you\'ve just met the GenSMARTies squad creation 🤖</p>', unsafe_allow_html=True)
 
 # Load all PDF files from the data directory
 data_dir = "data"
@@ -259,7 +259,7 @@ with st.sidebar:
 # session state
 if "chat_history" not in st.session_state:
     st.session_state.chat_history = [
-        AIMessage(content="Hello, I am QSS Policy Bot. How can I help you?"),
+        AIMessage(content="Hola, what QSS policy are you curious about?"),
     ]
 
 if "faq_selected" not in st.session_state:
@@ -286,7 +286,7 @@ if st.session_state.faq_selected:
 
 # Get user input
 if not user_query:
-    user_query = st.chat_input("💬 Type your message here...")
+    user_query = st.chat_input("Type your question here... 💭")
 
 # Process the query (from FAQ or chat input)
 if user_query is not None and user_query != "":
