@@ -28,11 +28,32 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for modern UI
-st.markdown("""
+# Initialize theme in session state
+if "theme" not in st.session_state:
+    st.session_state.theme = "dark"
+
+# Custom CSS for modern UI with theme support
+theme = st.session_state.theme
+
+if theme == "dark":
+    sidebar_bg = "linear-gradient(180deg, #667eea 0%, #764ba2 100%)"
+    sidebar_text = "white"
+    main_bg = "#0e1117"
+    card_bg = "rgba(255, 255, 255, 0.05)"
+    text_color = "white"
+    border_color = "rgba(255, 255, 255, 0.2)"
+else:
+    sidebar_bg = "linear-gradient(180deg, #a8b8ff 0%, #c9a9e8 100%)"
+    sidebar_text = "#1f1f1f"
+    main_bg = "#ffffff"
+    card_bg = "rgba(102, 126, 234, 0.1)"
+    text_color = "#1f1f1f"
+    border_color = "rgba(102, 126, 234, 0.3)"
+
+st.markdown(f"""
 <style>
     /* Main title styling */
-    .main-title {
+    .main-title {{
         font-size: 2.5rem;
         font-weight: 700;
         background: linear-gradient(120deg, #667eea 0%, #764ba2 100%);
@@ -40,30 +61,90 @@ st.markdown("""
         -webkit-text-fill-color: transparent;
         margin-bottom: 0.5rem;
         text-align: center;
-    }
+    }}
 
-    .subtitle {
+    .subtitle {{
         text-align: center;
         color: #6c757d;
         font-size: 1.1rem;
         margin-bottom: 2rem;
-    }
+    }}
 
     /* Sidebar styling */
-    [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
-    }
+    [data-testid="stSidebar"] {{
+        background: {sidebar_bg};
+    }}
 
-    [data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 {
-        color: white !important;
-    }
+    [data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2, [data-testid="stSidebar"] h3 {{
+        color: {sidebar_text} !important;
+    }}
 
-    [data-testid="stSidebar"] .element-container {
+    [data-testid="stSidebar"] .element-container {{
+        color: {sidebar_text};
+    }}
+
+    [data-testid="stSidebar"] label {{
+        color: {sidebar_text} !important;
+    }}
+
+    [data-testid="stSidebar"] p {{
+        color: {sidebar_text} !important;
+    }}
+
+    /* Sidebar header card */
+    .sidebar-header {{
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+        margin-bottom: 20px;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(10px);
+    }}
+
+    .sidebar-logo {{
+        font-size: 3rem;
+        margin-bottom: 10px;
+    }}
+
+    .sidebar-title {{
+        font-size: 1.5rem;
+        font-weight: 700;
         color: white;
-    }
+        margin-bottom: 5px;
+    }}
+
+    .sidebar-tagline {{
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.8);
+    }}
+
+    /* Stats card styling */
+    .stats-card {{
+        background: {card_bg};
+        border-radius: 12px;
+        padding: 15px;
+        margin: 10px 0;
+        border: 1px solid {border_color};
+        backdrop-filter: blur(10px);
+    }}
+
+    .stat-number {{
+        font-size: 2rem;
+        font-weight: 700;
+        color: {sidebar_text};
+        margin: 0;
+    }}
+
+    .stat-label {{
+        font-size: 0.85rem;
+        color: {sidebar_text};
+        opacity: 0.8;
+        margin: 0;
+    }}
 
     /* FAQ button styling */
-    .faq-button {
+    .faq-button {{
         background-color: rgba(255, 255, 255, 0.1);
         color: white;
         padding: 10px 15px;
@@ -74,47 +155,47 @@ st.markdown("""
         margin: 5px 0;
         width: 100%;
         text-align: left;
-    }
+    }}
 
-    .faq-button:hover {
+    .faq-button:hover {{
         background-color: rgba(255, 255, 255, 0.2);
         transform: translateX(5px);
-    }
+    }}
 
     /* Chat message styling */
-    .stChatMessage {
+    .stChatMessage {{
         border-radius: 15px;
         padding: 1rem;
         margin: 0.5rem 0;
-    }
+    }}
 
     /* Spinner container */
-    .stSpinner > div {
+    .stSpinner > div {{
         border-color: #667eea !important;
-    }
+    }}
 
     /* Hide Streamlit branding */
-    #MainMenu {visibility: hidden;}
-    footer {visibility: hidden;}
+    #MainMenu {{visibility: hidden;}}
+    footer {{visibility: hidden;}}
 
     /* Custom scrollbar */
-    ::-webkit-scrollbar {
+    ::-webkit-scrollbar {{
         width: 8px;
         height: 8px;
-    }
+    }}
 
-    ::-webkit-scrollbar-track {
+    ::-webkit-scrollbar-track {{
         background: #f1f1f1;
-    }
+    }}
 
-    ::-webkit-scrollbar-thumb {
+    ::-webkit-scrollbar-thumb {{
         background: #667eea;
         border-radius: 4px;
-    }
+    }}
 
-    ::-webkit-scrollbar-thumb:hover {
+    ::-webkit-scrollbar-thumb:hover {{
         background: #764ba2;
-    }
+    }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -213,10 +294,89 @@ Answer:"""
     })
 
 
+# Initialize session state variables
+if "search_query" not in st.session_state:
+    st.session_state.search_query = ""
+
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = [
+        AIMessage(content="Hola, what QSS policy are you curious about?"),
+    ]
+
+if "faq_selected" not in st.session_state:
+    st.session_state.faq_selected = None
+
 # FAQ Sidebar
 with st.sidebar:
-    st.markdown("### 💡 Frequently Asked Questions")
+    # Cool Header Section
+    st.markdown("""
+    <div class="sidebar-header">
+        <div class="sidebar-logo">🤖</div>
+        <div class="sidebar-title">PoliQ Assistant</div>
+        <div class="sidebar-tagline">Your QSS Policy Expert</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # Theme Toggle & Clear Chat Section
+    col1, col2 = st.columns(2)
+
+    with col1:
+        theme_icon = "🌙" if st.session_state.theme == "dark" else "☀️"
+        if st.button(f"{theme_icon} Theme", key="theme_toggle", use_container_width=True):
+            st.session_state.theme = "light" if st.session_state.theme == "dark" else "dark"
+            st.rerun()
+
+    with col2:
+        if st.button("🗑️ Clear", key="clear_chat", use_container_width=True):
+            st.session_state.chat_history = [
+                AIMessage(content="Hola, what QSS policy are you curious about?"),
+            ]
+            st.rerun()
+
     st.markdown("---")
+
+    # Statistics Section
+    st.markdown("### 📊 Statistics")
+
+    # Calculate stats
+    total_questions = len([msg for msg in st.session_state.chat_history if isinstance(msg, HumanMessage)])
+    total_policies = len(pdf_files)
+    total_documents = len(documents)
+
+    # Display stats in cards
+    col1, col2 = st.columns(2)
+    with col1:
+        st.markdown(f"""
+        <div class="stats-card">
+            <p class="stat-number">{total_policies}</p>
+            <p class="stat-label">📄 Policies</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with col2:
+        st.markdown(f"""
+        <div class="stats-card">
+            <p class="stat-number">{total_questions}</p>
+            <p class="stat-label">💬 Questions</p>
+        </div>
+        """, unsafe_allow_html=True)
+
+    st.markdown(f"""
+    <div class="stats-card">
+        <p class="stat-number">{total_documents}</p>
+        <p class="stat-label">📚 Document Pages Loaded</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("---")
+
+    # FAQ Section with Search
+    st.markdown("### 💡 Frequently Asked Questions")
+
+    # Search bar for FAQs
+    search_query = st.text_input("", key="faq_search", placeholder="Type to search FAQs...")
+
+   
 
     # Define FAQ categories with questions
     faq_categories = {
@@ -243,28 +403,30 @@ with st.sidebar:
         ],
     }
 
+    # Filter FAQs based on search query
+    if search_query:
+        filtered_categories = {}
+        for category, questions in faq_categories.items():
+            filtered_questions = [q for q in questions if search_query.lower() in q.lower()]
+            if filtered_questions:
+                filtered_categories[category] = filtered_questions
+        faq_categories = filtered_categories
+
     # Display FAQ with expanders
-    for category, questions in faq_categories.items():
-        with st.expander(category, expanded=False):
-            for question in questions:
-                # Use button for each FAQ question
-                if st.button(question, key=f"faq_{question}", use_container_width=True):
-                    # Store the selected FAQ question in session state
-                    st.session_state.faq_selected = question
-                    st.rerun()
+    if faq_categories:
+        for category, questions in faq_categories.items():
+            with st.expander(category, expanded=False):
+                for question in questions:
+                    # Use button for each FAQ question
+                    if st.button(question, key=f"faq_{question}", use_container_width=True):
+                        # Store the selected FAQ question in session state
+                        st.session_state.faq_selected = question
+                        st.rerun()
+    else:
+        st.info("No FAQs match your search.")
 
     st.markdown("---")
     st.markdown("💬 **Tip:** Click any question above to ask it instantly!")
-
-# session state
-if "chat_history" not in st.session_state:
-    st.session_state.chat_history = [
-        AIMessage(content="Hola, what QSS policy are you curious about?"),
-    ]
-
-if "faq_selected" not in st.session_state:
-    st.session_state.faq_selected = None
-
 
 # Display conversation history
 for message in st.session_state.chat_history:
