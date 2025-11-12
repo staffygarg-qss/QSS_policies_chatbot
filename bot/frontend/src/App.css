@@ -1,0 +1,14 @@
+.app {
+  display: flex;
+  height: 100vh;
+  max-width: 1800px;
+  margin: 0 auto;
+  background: white;
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 768px) {
+  .app {
+    flex-direction: column;
+  }
+}
